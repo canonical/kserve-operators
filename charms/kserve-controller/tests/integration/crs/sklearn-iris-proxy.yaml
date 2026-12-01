@@ -2,6 +2,10 @@
 # storage-initializer env and never downloads the model, so it needs no S3 credentials.
 # It has no serviceAccountName because, with proxy config set, KServe produces an invalid
 # storage-initializer env for ServiceAccount S3 credentials and the pod is rejected.
+# Workaround for https://github.com/canonical/kserve-operators/issues/522
+# (upstream: https://github.com/kserve/kserve/issues/5516)
+# TODO: once the controller is upgraded to a version with the fix, delete this file, 
+# and make the proxy test use sklearn-iris.yaml again.
 apiVersion: "serving.kserve.io/v1beta1"
 kind: "InferenceService"
 metadata:
