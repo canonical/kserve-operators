@@ -229,6 +229,7 @@ async def test_relate_to_s3_integrator(ops_test: OpsTest):
         YAMLS_PREFIX + "tensorflow-serving.yaml",
     ],
 )
+@pytest.mark.usefixtures("models_s3_credentials")
 async def test_inference_service(
     test_namespace: str,
     lightkube_client: lightkube.Client,

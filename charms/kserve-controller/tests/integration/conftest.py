@@ -99,9 +99,23 @@ def test_namespace(lightkube_client: lightkube.Client):
 
     create_namespace()
     try:
-        # Must exist before any InferenceService
-        create_models_s3_credentials(lightkube_client, TESTING_NAMESPACE_NAME)
         yield TESTING_NAMESPACE_NAME
     finally:
         # Cleanup (deleting the namespace also removes the Secret and ServiceAccount)
         lightkube_client.delete(Namespace, name=TESTING_NAMESPACE_NAME)
+
+
+@pytest.fixture()
+def models_s3_credentials(lightkube_client: lightkube.client, test_namespace: str):
+    """Create the Secret and ServiceAccount used to pull the test models from S3.
+
+    Fails fast (rather than hanging in Init) if the credentials are missing. Only tests that
+    deploy models from S3 should request this fixture.
+    """
+    if not (AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY):
+        pytest.fail(
+            "AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY must be set to fetch the test "
+            "models from S3; export them locally or provide them via CI secrets.",
+            pytrace=False,
+        )
+    create_models_s3_credentials(lightkube_client, test_namespace)

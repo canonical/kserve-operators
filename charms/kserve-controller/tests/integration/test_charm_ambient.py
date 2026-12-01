@@ -195,6 +195,7 @@ async def test_build_and_deploy(ops_test: OpsTest, request):
         YAMLS_PREFIX + "tensorflow-serving.yaml",
     ],
 )
+@pytest.mark.usefixtures("models_s3_credentials")
 async def test_inference_service(
     test_namespace: str,
     lightkube_client: lightkube.Client,
