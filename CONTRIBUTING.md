@@ -83,6 +83,17 @@ When upgrading upstream KServe content used by charm templates (for example from
 
 To run `tox` environments, either locally for development or in CI workflows for testing, ensure to have `tox` installed first and then simply run your `tox` environments natively (e.g.: `tox -e lint`). `tox` will internally first install `poetry` and then rely on it to install and run its environments.
 
+### Running `kserve-controller` Integration Tests Locally
+
+The `kserve-controller` integration tests that deploy InferenceServices pull their test models from an S3 bucket, which does not allow anonymous reads. Export credentials with read access to it before running them:
+
+```bash
+export AWS_ACCESS_KEY_ID=<access-key-id>
+export AWS_SECRET_ACCESS_KEY=<secret-access-key>
+tox -e integration-ambient  # or integration-s3 / integration-object-storage
+```
+
+`tox` passes these variables to the tests through `passenv` in `charms/kserve-controller/tox.ini`; if they are not exported, the tests that need them fail immediately with an explicit message instead of hanging in the storage-initializer. In CI they are provided from repository secrets. The `S3_*` variables in `passenv` are separate and configure the MinIO/microceph tests.
 
 ### Running Python Environments
 
