@@ -106,7 +106,7 @@ def test_namespace(lightkube_client: lightkube.Client):
 
 
 @pytest.fixture()
-def models_s3_credentials(lightkube_client: lightkube.client, test_namespace: str):
+def models_s3_credentials(lightkube_client: lightkube.Client, test_namespace: str):
     """Create the Secret and ServiceAccount used to pull the test models from S3.
 
     Fails fast (rather than hanging in Init) if the credentials are missing. Only tests that
