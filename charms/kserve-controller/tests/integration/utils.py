@@ -9,6 +9,7 @@ import boto3
 import lightkube
 import lightkube.codecs
 import lightkube.generic_resource
+import requests
 import tenacity
 import yaml
 from botocore.exceptions import ClientError
@@ -23,6 +24,7 @@ from tests.integration.constants import (
     APP_NAME,
     AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY,
+    HAS_AWS_CREDENTIALS,
     ISVC,
     MODELS_S3_ENDPOINT,
     MODELS_S3_REGION,
@@ -173,23 +175,22 @@ def get_k8s_service_account(
 
 
 # Object storage helpers
-def upload_model_to_object_storage(
-    s3_connection_info: S3ConnectionInfo,
-    bucket: str,
-    key: str,
-    source_bucket: str,
-    source_key: str,
-):
-    """Copy a model artifact from the shared models bucket to the S3-compatible object store.
+def download_model(source_bucket: str, source_key: str, fallback_url: str) -> bytes:
+    """Download a model artifact from the shared models bucket, or from a public URL.
+
+    The shared bucket is used if the AWS credentials are set, `fallback_url` otherwise.
 
     Args:
-        s3_connection_info: The S3ConnectionInfo (endpoint, credentials, region) returned
-            by chisme's `setup_microceph()`.
-        bucket: Name of the bucket to create (if needed) and upload the model to.
-        key: Object key under which the model artifact is stored.
         source_bucket: Bucket in the shared models store to read the model artifact from.
         source_key: Object key of the model artifact in the source bucket.
+        fallback_url: Public URL to download the model artifact from without AWS credentials.
     """
+    if not HAS_AWS_CREDENTIALS:
+        logger.info("Downloading model from %s", fallback_url)
+        response = requests.get(fallback_url, timeout=60)
+        response.raise_for_status()
+        return response.content
+
     source_client = boto3.client(
         "s3",
         endpoint_url=f"https://{MODELS_S3_ENDPOINT}",
@@ -198,8 +199,24 @@ def upload_model_to_object_storage(
         region_name=MODELS_S3_REGION,
     )
     logger.info("Downloading model from s3://%s/%s", source_bucket, source_key)
-    body = source_client.get_object(Bucket=source_bucket, Key=source_key)["Body"].read()
+    return source_client.get_object(Bucket=source_bucket, Key=source_key)["Body"].read()
 
+
+def upload_model_to_object_storage(
+    s3_connection_info: S3ConnectionInfo,
+    bucket: str,
+    key: str,
+    model: bytes,
+):
+    """Upload a model artifact to the S3-compatible object store.
+
+    Args:
+        s3_connection_info: The S3ConnectionInfo (endpoint, credentials, region) returned
+            by chisme's `setup_microceph()`.
+        bucket: Name of the bucket to create (if needed) and upload the model to.
+        key: Object key under which the model artifact is stored.
+        model: Content of the model artifact.
+    """
     s3_client = boto3.client(
         "s3",
         endpoint_url=s3_connection_info.endpoint,
@@ -218,7 +235,7 @@ def upload_model_to_object_storage(
             raise
 
     logger.info("Uploading model to s3://%s/%s", bucket, key)
-    s3_client.put_object(Bucket=bucket, Key=key, Body=body)
+    s3_client.put_object(Bucket=bucket, Key=key, Body=model)
 
 
 # Assert helpers

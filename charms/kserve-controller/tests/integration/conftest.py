@@ -14,6 +14,7 @@ from lightkube.resources.core_v1 import Namespace, Secret, ServiceAccount
 from tests.integration.constants import (
     AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY,
+    HAS_AWS_CREDENTIALS,
     MODELS_S3_ENDPOINT,
     MODELS_S3_REGION,
     MODELS_S3_SA_NAME,
@@ -30,17 +31,6 @@ def pytest_addoption(parser: Parser):
         "--charm-path",
         help="Path to charm file for performing tests on.",
     )
-
-
-# Fail fast (rather than hang in Init) if the credentials for the test models are missing.
-@pytest.fixture(scope="session", autouse=True)
-def require_aws_credentials():
-    if not (AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY):
-        pytest.fail(
-            "AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY must be set to fetch the test "
-            "models from S3; export them locally or provide them via CI secrets.",
-            pytrace=False,
-        )
 
 
 @pytest.fixture(scope="session")
@@ -109,13 +99,7 @@ def test_namespace(lightkube_client: lightkube.Client):
 def models_s3_credentials(lightkube_client: lightkube.Client, test_namespace: str):
     """Create the Secret and ServiceAccount used to pull the test models from S3.
 
-    Fails fast (rather than hanging in Init) if the credentials are missing. Only tests that
-    deploy models from S3 should request this fixture.
+    Without AWS credentials the models are pulled from public GCS, which needs neither.
     """
-    if not (AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY):
-        pytest.fail(
-            "AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY must be set to fetch the test "
-            "models from S3; export them locally or provide them via CI secrets.",
-            pytrace=False,
-        )
-    create_models_s3_credentials(lightkube_client, test_namespace)
+    if HAS_AWS_CREDENTIALS:
+        create_models_s3_credentials(lightkube_client, test_namespace)

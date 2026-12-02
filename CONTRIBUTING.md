@@ -85,7 +85,13 @@ To run `tox` environments, either locally for development or in CI workflows for
 
 ### Running `kserve-controller` Integration Tests Locally
 
-The `kserve-controller` integration tests that deploy InferenceServices pull their test models from an S3 bucket, which does not allow anonymous reads. Export credentials with read access to it before running them:
+The `kserve-controller` integration tests pull their test models from a private S3 bucket that is internal to the team. If you do not have access to it, simply run the tests without any AWS credentials and they will pull the models from the public GCS bucket instead:
+
+```bash
+tox -e integration-ambient  # or integration-s3 / integration-object-storage
+```
+
+To use the S3 bucket instead, export credentials with read access to it. Both variables must be set, otherwise the tests fall back to GCS:
 
 ```bash
 export AWS_ACCESS_KEY_ID=<access-key-id>
@@ -93,7 +99,7 @@ export AWS_SECRET_ACCESS_KEY=<secret-access-key>
 tox -e integration-ambient  # or integration-s3 / integration-object-storage
 ```
 
-`tox` passes these variables to the tests through `passenv` in `charms/kserve-controller/tox.ini`; if they are not exported, the tests that need them fail immediately with an explicit message instead of hanging in the storage-initializer. In CI they are provided from repository secrets. The `S3_*` variables in `passenv` are separate and configure the MinIO/microceph tests.
+`tox` passes these variables to the tests through `passenv` in `charms/kserve-controller/tox.ini`. In CI they are provided from repository secrets. The `S3_*` variables in `passenv` are separate and configure the MinIO/microceph tests.
 
 ### Running Python Environments
 
