@@ -52,15 +52,14 @@ from tests.integration.constants import (
     CONFIGMAP_TEMPLATE_PATH,
     CONTAINERS_SECURITY_CONTEXT_MAP,
     CUSTOM_IMAGES_PATH,
-    INFERENCE_SERVICES,
+    INFERENCE_SERVICE_TEMPLATE_CONTEXT,
     MANIFESTS_SUFFIX,
     METADATA,
-    MODELS_INFERENCE_SERVICES,
+    MODELS_INFERENCE_SERVICE_TEMPLATES,
     PODDEFAULTS_CRD_TEMPLATE,
     SKLEARN_INF_SVC_NAME,
     SKLEARN_INF_SVC_OBJECT,
 )
-from tests.integration.inference_services import render_inference_service
 from tests.integration.utils import (
     assert_inf_svc_state,
     deploy_k8s_resources,
@@ -204,18 +203,18 @@ async def test_build_and_deploy(ops_test: OpsTest, request):
 
 
 @pytest.mark.abort_on_fail
-@pytest.mark.parametrize("inference_service", MODELS_INFERENCE_SERVICES)
+@pytest.mark.parametrize("inference_file", MODELS_INFERENCE_SERVICE_TEMPLATES)
 @pytest.mark.usefixtures("models_s3_credentials")
 def test_inference_service(
     test_namespace: str,
     lightkube_client: lightkube.Client,
-    inference_service,
+    inference_file,
     ops_test: OpsTest,
 ):
     """Validates that an InferenceService can be deployed."""
     # Read InferenceService example
 
-    inf_svc_yaml = render_inference_service(**INFERENCE_SERVICES[inference_service])
+    inf_svc_yaml = populate_template(inference_file, INFERENCE_SERVICE_TEMPLATE_CONTEXT)
     inf_svc_object = lightkube.codecs.load_all_yaml(yaml.dump(inf_svc_yaml))[0]
     inf_svc_name = inf_svc_object.metadata.name
 
