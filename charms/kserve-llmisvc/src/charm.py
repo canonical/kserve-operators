@@ -2,6 +2,7 @@
 # Copyright 2026 Canonical Ltd.
 # See LICENSE file for licensing details.
 
+import hashlib
 import json
 import logging
 from base64 import b64encode
@@ -31,10 +32,9 @@ from ops.model import (
     BlockedStatus,
     Container,
     MaintenanceStatus,
-    ModelError,
     WaitingStatus,
 )
-from ops.pebble import APIError, Layer, PathError, ProtocolError
+from ops.pebble import Layer, PathError, ProtocolError
 
 from certs import gen_certs
 
@@ -70,6 +70,18 @@ WORKLOAD_POD_LABEL_SELECTOR = "app.kubernetes.io/part-of=llminferenceservice"
 KRH_SCOPE_BASE = "kserve-llmisvc-base"
 KRH_SCOPE_SCHEDULER_CONFIG = "kserve-llmisvc-scheduler-config"
 
+# Optional CRDs that the controller looks up by group/version and kind when it starts, to decide
+# what to watch, and caches, even when not found. Keys are CRD names, values are the versions:
+# https://github.com/kserve/kserve/blob/v0.17.0/pkg/controller/v1alpha2/llmisvc/controller.go#L267-L285
+# https://github.com/kserve/kserve/blob/v0.17.0/pkg/utils/utils.go#L236-L256
+OPTIONAL_CRDS = {
+    "httproutes.gateway.networking.k8s.io": "v1",
+    "gateways.gateway.networking.k8s.io": "v1",
+    "inferencepools.inference.networking.k8s.io": "v1",
+    "inferencepools.inference.networking.x-k8s.io": "v1alpha2",
+    "leaderworkersets.leaderworkerset.x-k8s.io": "v1",
+}
+
 # The charm-managed controller attaches the `serving.kserve.io/llmisvc-finalizer`
 # to LLMInferenceService CRs. Deleting the LLMInferenceService CRD while the
 # controller is still running cascades deletion to all its CRs and lets the
@@ -99,6 +111,23 @@ def parse_images_config(config: str) -> Dict:
     if not isinstance(images, dict):
         raise ErrorWithStatus("custom_images must be a YAML/JSON object", BlockedStatus)
     return images
+
+
+def _is_crd_version_served(client: Client, name: str, version: str) -> bool:
+    """Return whether the CRD exists, is established and serves the given version.
+
+    That is when API discovery, which the controller uses to look up CRDs, lists it.
+    """
+    try:
+        crd = client.get(CustomResourceDefinition, name=name)
+    except ApiError as e:
+        if e.status.code == 404:
+            return False
+        raise
+    conditions = (crd.status.conditions if crd.status else None) or []
+    established = any(c.type == "Established" and c.status == "True" for c in conditions)
+    served = any(v.name == version and v.served for v in crd.spec.versions)
+    return established and served
 
 
 # For errors when a K8s object exists while it shouldn't
@@ -285,6 +314,22 @@ class KServeLLMISVCCharm(CharmBase):
         )
 
     @property
+    def _optional_crds_hash(self) -> str:
+        """Return the SHA-256 of the optional CRDs that the controller would find at startup.
+
+        The controller checks for these CRDs only at startup. Putting the hash in the
+        Pebble layer makes update_layer replan, and Pebble restart the controller, only
+        when one of them is installed or removed.
+        """
+        client = self.base_resource_handler.lightkube_client
+        available = [
+            f"{name}/{version}"
+            for name, version in OPTIONAL_CRDS.items()
+            if _is_crd_version_served(client, name, version)
+        ]
+        return hashlib.sha256("\n".join(available).encode()).hexdigest()
+
+    @property
     def _controller_pebble_layer(self):
         """Pebble layer for llmisvc controller workload."""
         return Layer(
@@ -300,6 +345,7 @@ class KServeLLMISVCCharm(CharmBase):
                         "startup": "enabled",
                         "environment": {
                             "POD_NAMESPACE": self.model.name,
+                            "KSERVE_CRDS_HASH": self._optional_crds_hash,
                         },
                         "on-check-failure": {
                             "llmisvc-controller-ready": "restart",
@@ -408,7 +454,6 @@ class KServeLLMISVCCharm(CharmBase):
                 self._controller_pebble_layer,
                 log,
             )
-            self._restart_controller_service()
 
             if self.metrics_proxy_container.can_connect():
                 update_layer(
@@ -661,26 +706,6 @@ class KServeLLMISVCCharm(CharmBase):
             container.push(f"{destination_path}/ca.crt", certs_store.ca, make_dirs=True)
         except (ProtocolError, PathError) as e:
             raise GenericCharmRuntimeError("Failed to push certs to container") from e
-
-    def _restart_controller_service(self) -> None:
-        """Restart controller service when container and service are available."""
-        if not self.controller_container.can_connect():
-            log.info("Skipping service restart, controller container is not reachable")
-            return
-
-        try:
-            self.controller_container.get_service(self._controller_container_name).is_running()
-        except ModelError:
-            log.info("Service not found, nothing to restart")
-            return
-
-        try:
-            self.controller_container.restart(self._controller_container_name)
-            log.info("Restarted the controller pebble service")
-        except APIError as err:
-            raise GenericCharmRuntimeError(
-                f"Failed to restart {self._controller_container_name} service"
-            ) from err
 
     def get_images(
         self, default_images: Dict[str, str], custom_images: Dict[str, str]

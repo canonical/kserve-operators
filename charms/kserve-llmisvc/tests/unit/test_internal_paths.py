@@ -7,7 +7,6 @@ from types import SimpleNamespace
 
 import pytest
 from charmed_kubeflow_chisme.exceptions import GenericCharmRuntimeError
-from ops.model import ModelError
 from ops.pebble import PathError
 
 from charm import KServeLLMISVCCharm
@@ -19,19 +18,6 @@ class _ContainerPushFails:
 
     def push(self, *_args, **_kwargs):
         raise PathError("push", "boom")
-
-
-class _ContainerDisconnected:
-    def can_connect(self):
-        return False
-
-
-class _ContainerServiceMissing:
-    def can_connect(self):
-        return True
-
-    def get_service(self, _name):
-        raise ModelError("missing")
 
 
 def test_upload_certs_path_error_raises_runtime_error():
@@ -51,23 +37,3 @@ def test_upload_certs_path_error_raises_runtime_error():
             "/tmp/k8s-webhook-server/serving-certs",
             certs_store,
         )
-
-
-def test_restart_controller_service_short_circuits_on_missing_service():
-    """Restart helper should return cleanly when pebble service is absent."""
-    fake_self = SimpleNamespace(
-        controller_container=_ContainerServiceMissing(),
-        _controller_container_name="llmisvc-controller",
-    )
-
-    KServeLLMISVCCharm._restart_controller_service(fake_self)
-
-
-def test_restart_controller_service_short_circuits_when_container_disconnected():
-    """Restart helper should return cleanly when controller container is unreachable."""
-    fake_self = SimpleNamespace(
-        controller_container=_ContainerDisconnected(),
-        _controller_container_name="llmisvc-controller",
-    )
-
-    KServeLLMISVCCharm._restart_controller_service(fake_self)
