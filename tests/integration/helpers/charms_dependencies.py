@@ -26,9 +26,9 @@ class CharmDependency:
 # Envoy gateway charm stack. envoy-ingress-k8s creates the Gateway and provides
 # gateway-metadata to kserve-controller; the charms bring the full gateway stack
 # themselves, so no Helm/CRD pre-installation is needed.
-ENVOY_CONTROLLER = CharmDependency("envoy-controller-k8s", "latest/edge", trust=True)
-ENVOY_AI_CONTROLLER = CharmDependency("envoy-ai-controller-k8s", "latest/edge", trust=True)
-ENVOY_INGRESS = CharmDependency("envoy-ingress-k8s", "latest/edge", trust=True)
+ENVOY_CONTROLLER = CharmDependency("envoy-controller-k8s", "1.7/edge", trust=True)
+ENVOY_AI_CONTROLLER = CharmDependency("envoy-ai-controller-k8s", "0.6/edge", trust=True)
+ENVOY_INGRESS = CharmDependency("envoy-ingress-k8s", "1.7/edge", trust=True)
 SELF_SIGNED_CERTIFICATES = CharmDependency("self-signed-certificates", "latest/stable")
 
 # lws-controller manages the LeaderWorkerSet CRD and controller that kserve-llmisvc
