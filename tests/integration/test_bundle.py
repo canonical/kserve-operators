@@ -24,6 +24,7 @@ from .helpers.charms_dependencies import (
     ENVOY_AI_CONTROLLER,
     ENVOY_CONTROLLER,
     ENVOY_INGRESS,
+    ISTIO,
     LWS_CONTROLLER,
     S3_INTEGRATOR,
     SELF_SIGNED_CERTIFICATES,
@@ -48,11 +49,14 @@ logger = logging.getLogger(__name__)
 
 # App names for the Charmhub dependencies (deploy coordinates live in
 # helpers/charms_dependencies.py). envoy-ingress-k8s creates the Gateway and
-# provides the gateway-metadata relation to kserve-controller.
+# provides the gateway-metadata relation to kserve-controller; istio-k8s provides
+# the Gateway API CRDs.
 ENVOY_CONTROLLER_APP = ENVOY_CONTROLLER.charm
 ENVOY_AI_CONTROLLER_APP = ENVOY_AI_CONTROLLER.charm
 ENVOY_INGRESS_APP = ENVOY_INGRESS.charm
 CERTIFICATES_APP = SELF_SIGNED_CERTIFICATES.charm
+ENVOY_APPS = (ENVOY_CONTROLLER_APP, ENVOY_AI_CONTROLLER_APP, ENVOY_INGRESS_APP, CERTIFICATES_APP)
+ISTIO_APP = ISTIO.charm
 LWS_APP = LWS_CONTROLLER.charm
 # The llm-integrator charm renders a single LLMInferenceService from config. It
 # supports hf:// (public or gated) and s3:// (credentials supplied via an
@@ -387,21 +391,19 @@ def test_remove_charms_leaves_no_charm_resources(
     juju.remove_application(LLMISVC_APP)
     juju.remove_application(CONTROLLER_APP)
     juju.remove_application(LWS_APP)
-    for envoy_app in (
-        ENVOY_CONTROLLER_APP,
-        ENVOY_AI_CONTROLLER_APP,
-        ENVOY_INGRESS_APP,
-        CERTIFICATES_APP,
-    ):
+    for envoy_app in ENVOY_APPS:
         juju.remove_application(envoy_app)
 
-    logger.info("Waiting for kserve charm applications to disappear from Juju model")
+    logger.info("Waiting for kserve and envoy charm applications to disappear from Juju model")
     juju.wait(
-        lambda status: CONTROLLER_APP not in status.apps
-        and LLMISVC_APP not in status.apps
-        and LWS_APP not in status.apps,
+        lambda status: not {CONTROLLER_APP, LLMISVC_APP, LWS_APP, *ENVOY_APPS} & set(status.apps),
         successes=1,
     )
+
+    # istio-k8s deletes the Gateway API CRDs on removal, so it goes once nothing uses them.
+    logger.info("Removing istio-k8s")
+    juju.remove_application(ISTIO_APP)
+    juju.wait(lambda status: ISTIO_APP not in status.apps, successes=1)
 
     logger.info("Verifying charm-owned resources are fully removed from cluster")
     assert_no_charm_resources_left(juju.model)
