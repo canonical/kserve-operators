@@ -24,12 +24,23 @@ class CharmDependency:
 
 
 # Envoy gateway charm stack. envoy-ingress-k8s creates the Gateway and provides
-# gateway-metadata to kserve-controller; the charms bring the full gateway stack
-# themselves, so no Helm/CRD pre-installation is needed.
-ENVOY_CONTROLLER = CharmDependency("envoy-controller-k8s", "1.7/edge", trust=True)
+# gateway-metadata to kserve-controller; the charms bring the gateway stack
+# themselves, so no Helm/CRD pre-installation is needed. The exception is the
+# Gateway API CRDs: envoy-controller-k8s is told not to install them and waits
+# for istio-k8s to provide them instead.
+ENVOY_CONTROLLER = CharmDependency(
+    "envoy-controller-k8s",
+    "1.7/edge",
+    trust=True,
+    config={"experimental-manage-gateway-api-crds": False},
+)
 ENVOY_AI_CONTROLLER = CharmDependency("envoy-ai-controller-k8s", "0.6/edge", trust=True)
 ENVOY_INGRESS = CharmDependency("envoy-ingress-k8s", "1.7/edge", trust=True)
 SELF_SIGNED_CERTIFICATES = CharmDependency("self-signed-certificates", "1/stable")
+
+# istio-k8s is deployed only for the Gateway API CRDs envoy-controller-k8s no longer
+# installs, which also checks that Istio and Envoy coexist in the same cluster.
+ISTIO = CharmDependency("istio-k8s", "1.31/stable", trust=True)
 
 # lws-controller manages the LeaderWorkerSet CRD and controller that kserve-llmisvc
 # depends on for multi-node serving.
