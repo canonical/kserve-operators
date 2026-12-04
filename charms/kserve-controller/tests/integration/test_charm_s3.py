@@ -53,22 +53,26 @@ from tests.integration.constants import (
     CONFIGMAP_TEMPLATE_PATH,
     CONTAINERS_SECURITY_CONTEXT_MAP,
     CUSTOM_IMAGES_PATH,
+    INFERENCE_SERVICE_TEMPLATE_CONTEXT,
     MANIFESTS_SUFFIX,
     METADATA,
+    MODELS_INFERENCE_SERVICE_TEMPLATES,
+    MODELS_S3_BUCKET,
     PODDEFAULTS_CRD_TEMPLATE,
     S3_BUCKET,
     S3_MODEL_KEY,
-    S3_MODEL_URL,
+    SKLEARN_GCS_MODEL_URL,
     SKLEARN_INF_SVC_NAME,
     SKLEARN_INF_SVC_OBJECT,
     SKLEARN_S3_INF_SVC_NAME,
     SKLEARN_S3_INF_SVC_OBJECT,
-    YAMLS_PREFIX,
+    SKLEARN_S3_SOURCE_KEY,
 )
 from tests.integration.utils import (
     assert_inf_svc_state,
     assert_isvc_ingress_traffic,
     deploy_k8s_resources,
+    download_model,
     get_k8s_secret,
     get_k8s_service_account,
     populate_template,
@@ -216,18 +220,8 @@ async def test_relate_to_s3_integrator(ops_test: OpsTest):
 
 
 @pytest.mark.abort_on_fail
-@pytest.mark.parametrize(
-    "inference_file",
-    [
-        YAMLS_PREFIX + "predictionserver-sklearn.yaml",
-        YAMLS_PREFIX + "sklearn-iris.yaml",
-        YAMLS_PREFIX + "lgbserver.yaml",
-        YAMLS_PREFIX + "pmml-server.yaml",
-        YAMLS_PREFIX + "paddleserver-resnet.yaml",
-        YAMLS_PREFIX + "xgbserver.yaml",
-        YAMLS_PREFIX + "tensorflow-serving.yaml",
-    ],
-)
+@pytest.mark.parametrize("inference_file", MODELS_INFERENCE_SERVICE_TEMPLATES)
+@pytest.mark.usefixtures("models_s3_credentials")
 async def test_inference_service(
     test_namespace: str,
     lightkube_client: lightkube.Client,
@@ -235,7 +229,7 @@ async def test_inference_service(
     ops_test: OpsTest,
 ):
     """Validates that an InferenceService can be deployed."""
-    inf_svc_yaml = yaml.safe_load(Path(inference_file).read_text())
+    inf_svc_yaml = populate_template(inference_file, INFERENCE_SERVICE_TEMPLATE_CONTEXT)
     inf_svc_object = lightkube.codecs.load_all_yaml(yaml.dump(inf_svc_yaml))[0]
     inf_svc_name = inf_svc_object.metadata.name
 
@@ -424,11 +418,9 @@ async def test_inference_service_from_s3_object_storage(
     `kserve-controller-s3` ServiceAccount.
     """
     s3_connection_info = setup_microceph(add_ca_chain=False)
+    model = download_model(MODELS_S3_BUCKET, SKLEARN_S3_SOURCE_KEY, SKLEARN_GCS_MODEL_URL)
     upload_model_to_object_storage(
-        s3_connection_info,
-        bucket=S3_BUCKET,
-        key=S3_MODEL_KEY,
-        model_url=S3_MODEL_URL,
+        s3_connection_info, bucket=S3_BUCKET, key=S3_MODEL_KEY, model=model
     )
 
     # Wait for the resource-dispatcher to populate the S3 Secret and ServiceAccount in the

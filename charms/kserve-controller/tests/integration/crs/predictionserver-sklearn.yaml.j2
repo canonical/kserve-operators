@@ -4,12 +4,19 @@ metadata:
   name: "predictionserver-sklearn-iris"
 spec:
   predictor:
+{%- if aws_creds_provided %}
+    serviceAccountName: {{ models_s3_sa_name }}
+{%- endif %}
     model:
       modelFormat:
         name: sklearn
       protocolVersion: v2
       runtime: kserve-predictiveserver
-      storageUri: "gs://kfserving-examples/models/sklearn/1.0/model"
+{%- if aws_creds_provided %}
+      storageUri: "{{ models_s3_uri }}/sklearn/model"
+{%- else %}
+      storageUri: "{{ models_gcs_uri }}/sklearn/1.0/model"
+{%- endif %}
       resources:
         limits:
           cpu: 1
