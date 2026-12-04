@@ -20,9 +20,18 @@ from jinja2 import Template
 from lightkube.core.exceptions import ApiError
 from lightkube.resources.core_v1 import Pod, Secret, ServiceAccount
 
-from tests.integration.constants import APP_NAME, ISVC
+from tests.integration.constants import (
+    APP_NAME,
+    AWS_ACCESS_KEY_ID,
+    AWS_SECRET_ACCESS_KEY,
+    HAS_AWS_CREDENTIALS,
+    ISVC,
+    MODELS_S3_ENDPOINT,
+    MODELS_S3_REGION,
+)
 
 KSERVE_WORKLOAD_CONTAINER = "kserve-container"
+STORAGE_INITIALIZER_CONTAINER = "storage-initializer"
 
 logger = logging.getLogger(__name__)
 
@@ -82,8 +91,32 @@ def safe_load_file_to_text(filename: str) -> str:
     return text
 
 
+def _print_container_logs(
+    lightkube_client: lightkube.Client, pod: Pod, container: str, tail_lines: int
+):
+    """Print the last lines of a container's logs, tolerating a container that has not started."""
+    try:
+        lines = list(
+            lightkube_client.log(
+                name=pod.metadata.name,
+                namespace=pod.metadata.namespace,
+                container=container,
+                tail_lines=tail_lines,
+            )
+        )
+    except ApiError:
+        logger.info("Failed to retrieve %s logs - the container might not have started", container)
+        return
+    if not lines:
+        logger.info("No %s logs found", container)
+    for line in lines:
+        logger.info(line.strip())
+
+
 def print_inf_svc_logs(lightkube_client: lightkube.Client, inf_svc, tail_lines: int = 50):
-    """Prints the logs for kserve serving container in the Pod backing an InferenceService.
+    """Prints the state and logs of the Pods backing an InferenceService.
+
+    Includes the storage-initializer, so a stuck or failing model download is visible.
 
     Args:
         lightkube_client: Client to connect to kubernetes
@@ -100,24 +133,22 @@ def print_inf_svc_logs(lightkube_client: lightkube.Client, inf_svc, tail_lines: 
             namespace=inf_svc.metadata.namespace,
         )
     )
-    if len(pods) > 0:
-        printed_logs = False
-        pod = pods[0]
-        try:
-            for line in lightkube_client.log(
-                name=pod.metadata.name,
-                namespace=pod.metadata.namespace,
-                container=KSERVE_WORKLOAD_CONTAINER,
-                tail_lines=tail_lines,
-            ):
-                printed_logs = True
-                logger.info(line.strip())
-            if not printed_logs:
-                logger.info("No logs found - the pod might still be starting up")
-        except ApiError:
-            logger.info("Failed to retrieve logs - the pod might still be starting up")
-    else:
+    if not pods:
         logger.info("No Pods found - the pod might not be launched yet")
+        return
+    for pod in pods:
+        status = pod.status
+        logger.info("Pod %s phase: %s", pod.metadata.name, status.phase if status else None)
+        for container_status in (status.initContainerStatuses or []) if status else []:
+            logger.info(
+                "Init container %s: restarts=%s state=%s",
+                container_status.name,
+                container_status.restartCount,
+                container_status.state,
+            )
+        for container in (STORAGE_INITIALIZER_CONTAINER, KSERVE_WORKLOAD_CONTAINER):
+            logger.info("Logs of container %s:", container)
+            _print_container_logs(lightkube_client, pod, container, tail_lines)
 
 
 # Helpers for fetching resource dispatcher resources
@@ -144,25 +175,48 @@ def get_k8s_service_account(
 
 
 # Object storage helpers
+def download_model(source_bucket: str, source_key: str, fallback_url: str) -> bytes:
+    """Download a model artifact from the shared models bucket, or from a public URL.
+
+    The shared bucket is used if the AWS credentials are set, `fallback_url` otherwise.
+
+    Args:
+        source_bucket: Bucket in the shared models store to read the model artifact from.
+        source_key: Object key of the model artifact in the source bucket.
+        fallback_url: Public URL to download the model artifact from without AWS credentials.
+    """
+    if not HAS_AWS_CREDENTIALS:
+        logger.info("Downloading model from %s", fallback_url)
+        response = requests.get(fallback_url, timeout=60)
+        response.raise_for_status()
+        return response.content
+
+    source_client = boto3.client(
+        "s3",
+        endpoint_url=f"https://{MODELS_S3_ENDPOINT}",
+        aws_access_key_id=AWS_ACCESS_KEY_ID,
+        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
+        region_name=MODELS_S3_REGION,
+    )
+    logger.info("Downloading model from s3://%s/%s", source_bucket, source_key)
+    return source_client.get_object(Bucket=source_bucket, Key=source_key)["Body"].read()
+
+
 def upload_model_to_object_storage(
     s3_connection_info: S3ConnectionInfo,
     bucket: str,
     key: str,
-    model_url: str,
+    model: bytes,
 ):
-    """Download a model artifact and upload it to the S3-compatible object store.
+    """Upload a model artifact to the S3-compatible object store.
 
     Args:
         s3_connection_info: The S3ConnectionInfo (endpoint, credentials, region) returned
             by chisme's `setup_microceph()`.
         bucket: Name of the bucket to create (if needed) and upload the model to.
         key: Object key under which the model artifact is stored.
-        model_url: URL to download the model artifact from.
+        model: Content of the model artifact.
     """
-    logger.info("Downloading model from %s", model_url)
-    response = requests.get(model_url, timeout=60)
-    response.raise_for_status()
-
     s3_client = boto3.client(
         "s3",
         endpoint_url=s3_connection_info.endpoint,
@@ -181,7 +235,7 @@ def upload_model_to_object_storage(
             raise
 
     logger.info("Uploading model to s3://%s/%s", bucket, key)
-    s3_client.put_object(Bucket=bucket, Key=key, Body=response.content)
+    s3_client.put_object(Bucket=bucket, Key=key, Body=model)
 
 
 # Assert helpers
