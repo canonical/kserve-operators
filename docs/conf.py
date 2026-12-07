@@ -20,10 +20,10 @@ import textwrap
 
 # Project name
 # TODO: Update with the official name of your project (e.g., "LXD documentation")
-project = 'Charmed llm-d'
+project = "Charmed llm-d"
 
 # Author name; used in the default copyright statement in the page footer
-author = 'Canonical Ltd.'
+author = "Canonical Ltd."
 
 # The year in the copyright statement
 copyright = f"{datetime.date.today().year}"
@@ -40,7 +40,7 @@ ogp_site_name = project
 
 # Preview image URL
 # TODO: To customise the preview image, update the next line.
-ogp_image = 'https://assets.ubuntu.com/v1/cc828679-docs_illustration.svg'
+ogp_image = "https://assets.ubuntu.com/v1/cc828679-docs_illustration.svg"
 
 # Product favicon; shown in bookmarks, browser tabs, etc.
 # TODO: To customise the favicon, uncomment and update the next line.
@@ -50,18 +50,30 @@ ogp_image = 'https://assets.ubuntu.com/v1/cc828679-docs_illustration.svg'
 html_theme = "ulwazi"
 
 # Dictionary of values to pass into every page's template.
-html_context = {   'discourse': 'https://discourse.charmhub.io',
-    'mattermost': '',
-    'matrix': 'https://matrix.to/#/#charmhub-mlops-kubeflow:ubuntu.com',
-    'github_url': 'https://github.com/canonical/kserve-operators',
-    'feedback': True,
-    'logo_title': 'Charmed llm-d',
-    'logo_link_URL': 'https://charmhub.io/kserve-controller',
-    'logo_img_URL': 'https://assets.ubuntu.com/v1/82818827-CoF_white.svg',
-    'author': author,
-    'license': {   'name': 'Apache-2.0',
-                   'url': 'https://www.apache.org/licenses/LICENSE-2.0'},
-    'repo_folder': '/docs/'}
+html_context = {
+    # Leave empty so the project-name link points to the documentation home page.
+    "product_page": "",
+    # Docs location in the repository; used in links for viewing the source files.
+    "repo_folder": "/docs/",
+    # Community links for the 'Resources' dropdown menu.
+    # Empty values hide individual links.
+    "discourse": "https://discourse.charmhub.io",
+    "mattermost": "",
+    "matrix": "https://matrix.to/#/#charmhub-mlops-kubeflow:ubuntu.com",
+    "github_url": "https://github.com/canonical/kserve-operators",
+    # Feedback and edit/view links require a valid `github_url`.
+    "feedback": True,
+    # Brand configuration for the leftmost entry in the banner.
+    "logo_title": "Charmed llm-d",
+    "logo_link_URL": os.environ.get("READTHEDOCS_CANONICAL_URL", "/"),
+    "logo_img_URL": "https://assets.ubuntu.com/v1/82818827-CoF_white.svg",
+    # License information to be rendered in the footer.
+    "author": author,
+    "license": {
+        "name": "Apache-2.0",
+        "url": "https://github.com/canonical/kserve-operators/blob/main/LICENSE",
+    },
+}
 
 #######################
 # Sitemap configuration: https://sphinx-sitemap.readthedocs.io/
@@ -89,7 +101,7 @@ sitemap_excludes = [
 # Template and asset locations #
 ################################
 
-templates_path = ["_templates"]
+# html_static_path = ["_static"]
 
 #############
 # Redirects #
@@ -117,7 +129,8 @@ rediraffe_dir_only = True
 # <first sentence of home page>".
 llms_txt_description = textwrap.dedent(
     """\
-    This is the documentation for Charmed llm-d.
+    This is the documentation for Charmed llm-d, Juju charms that deploy KServe and the
+    llm-d inference scheduler to serve and autoscale open-weight LLMs on Kubernetes.
     """
 )
 
@@ -137,11 +150,12 @@ if os.environ.get("READTHEDOCS"):
 
 # A regex list of URLs that are ignored by 'make linkcheck'
 linkcheck_ignore = [
-    'http://127.0.0.1:8000',
-    'https://github.com',
-    'https://matrix\\.to/.*',
-    'https://example.com',
-    'https://.*\\.sourceforge\\.(net|io)/.*',
+    "http://127.0.0.1:8000",
+    "https://github.com",
+    r"https://matrix\.to/.*",
+    "https://example.com",
+    # SourceForge domains often block linkcheck
+    r"https://.*\.sourceforge\.(net|io)/.*",
 ]
 
 # A regex list of URLs where anchors are ignored by 'make linkcheck'
@@ -177,12 +191,11 @@ extensions = [
     "sphinxcontrib.cairosvgconverter",
     "sphinx.ext.intersphinx",
     "sphinx_sitemap",
+]
+
+# Project-specific extensions used by the documentation sources.
+extensions += [
     "notfound.extension",
-    "sphinx_reredirects",
-    "sphinx_tabs.tabs",
-    "sphinx_contributor_listing",
-    "sphinx_filtered_toctree",
-    "sphinx_ubuntu_images",
     "sphinxcontrib.mermaid",
 ]
 
@@ -203,7 +216,7 @@ html_js_files = [
     "https://assets.ubuntu.com/v1/287a5e8f-bundle.js",
 ]
 
-# Appends extra markup to the end of every document written in reST
+# Project-specific substitutions and links available in every reST document.
 rst_epilog = """
 .. include:: /reuse/substitutions.txt
 .. include:: /reuse/links.txt
@@ -212,7 +225,7 @@ rst_epilog = """
 # Project slug
 # TODO: Set to your project slug. If your docs were hosted at
 # https://canonical.com/juju/docs/ops, you'd set this to "juju/docs/ops".
-slug = ''
+slug = "charmed-llm-d"
 
 # Apply modern PDF styling and configuration
 set_modern_pdf_config = True

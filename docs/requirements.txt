@@ -24,14 +24,8 @@ sphinx-llm~=1.1
 sphinx-modern-pdf-style~=0.1
 
 # Vale dependencies
-rst2html
 vale==3.13.0.0
 
 # Repository-specific requirements
 sphinx-notfound-page~=1.1
-sphinx-reredirects==0.1.6
-sphinx-tabs~=3.5
-sphinx-contributor-listing~=0.1
-sphinx-filtered-toctree~=0.1
-sphinx-ubuntu-images~=0.1
 sphinxcontrib-mermaid
