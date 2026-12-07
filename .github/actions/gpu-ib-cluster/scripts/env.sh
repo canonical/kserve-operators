@@ -39,7 +39,7 @@ export PATH="$BIN_DIR:$PATH"
 export VLLM_CONTROLLER_NAME="${VLLM_CONTROLLER_NAME:-vllm}"
 export VLLM_STORAGE_CLASS="${VLLM_STORAGE_CLASS:-csi-rawfile-default}"
 
-export K8S_CHANNEL="${K8S_CHANNEL:-1.34-classic/stable}"
+export K8S_CHANNEL="${K8S_CHANNEL:-1.36-classic/stable}"
 export LB_CIDR="${LB_CIDR:-10.243.10.0/24}"
 _default_registries='[{"url": "http://10.141.186.140:5000", "host": "docker.io"}, {"url": "http://10.141.186.145:5000", "host": "registry.k8s.io"}]'
 export K8S_REGISTRIES="${K8S_REGISTRIES:-$_default_registries}"

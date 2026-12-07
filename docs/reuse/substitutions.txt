@@ -11,7 +11,7 @@
 .. |solution_track| replace:: ``track/0.3``
 .. |cos_channel| replace:: ``2/stable``
 .. |ubuntu_version| replace:: 24.04 LTS
-.. |k8s_channel| replace:: ``1.33-classic/stable``
+.. |k8s_channel| replace:: ``1.36-classic/stable``
 .. |juju_channel| replace:: ``3.6/stable``
 .. |terraform_version| replace:: 1.9
 .. |juju_provider_version| replace:: 1.1.1
