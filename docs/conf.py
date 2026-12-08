@@ -11,16 +11,20 @@ import textwrap
 # A complete list of built-in Sphinx configuration values:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 #
-# The Sphinx Stack uses the Canonical Sphinx theme to keep all documentation consistent
-# and on brand:
-# https://github.com/canonical/canonical-sphinx
+# The Sphinx Stack uses the Ulwazi theme:
+# https://github.com/canonical/ulwazi
 
 #######################
 # Project information #
 #######################
 
 # Project name
+<<<<<<< HEAD
 project = "Charmed KServe"
+=======
+# TODO: Update with the official name of your project (e.g., "LXD documentation")
+project = "Charmed llm-d"
+>>>>>>> ded30fe (docs: upgrade to Sphinx Stack 3.0 (#886))
 
 # Author name; used in the default copyright statement in the page footer
 author = "Canonical Ltd."
@@ -28,69 +32,52 @@ author = "Canonical Ltd."
 # The year in the copyright statement
 copyright = f"{datetime.date.today().year}"
 
-# Sidebar documentation title
-# To disable the title, set it to an empty string.
-html_title = project + " documentation"
+# String appended to the title of individual HTML pages
+html_title = project
 
 # Documentation website URL
 ogp_site_url = os.environ.get("READTHEDOCS_CANONICAL_URL", "/")
 
 # Preview name of the documentation website
+# TODO: To use a different name for the project in previews, update the next line.
 ogp_site_name = project
 
 # Preview image URL
+# TODO: To customise the preview image, update the next line.
 ogp_image = "https://assets.ubuntu.com/v1/cc828679-docs_illustration.svg"
 
 # Product favicon; shown in bookmarks, browser tabs, etc.
 # TODO: To customise the favicon, uncomment and update the next line.
 # html_favicon = "_static/favicon.png"
 
-# Dictionary of values to pass into the Sphinx context for all pages:
-# https://www.sphinx-doc.org/en/master/usage/configuration.html#confval-html_context
+# The theme for the HTML output
+html_theme = "ulwazi"
+
+# Dictionary of values to pass into every page's template.
 html_context = {
-    # Product page URL; can be different from product docs URL
-    "product_page": "charmhub.io/kserve-controller",
-    # Product tag image; the orange part of your logo, shown in the page header
-    # TODO: To add a tag image, uncomment and update as needed.
-    # 'product_tag': '_static/tag.png',
-    # Your Discourse instance URL
-    "discourse": "https://discourse.charmhub.io",
-    # Your Mattermost channel URL
-    "mattermost": "",
-    # Your Matrix channel URL
-    "matrix": "https://matrix.to/#/#charmhub-mlops-kubeflow:ubuntu.com",
-    # Your documentation GitHub repository URL If set, links for viewing the
-    # documentation source files and creating GitHub issues are added at the bottom of
-    # each page.
-    "github_url": "https://github.com/canonical/kserve-operators",
-    # Docs branch in the repo; used in links for viewing the source files
-    "repo_default_branch": "main",
-    # Docs location in the repo; used in links for viewing the source files
+    # Leave empty so the project-name link points to the documentation home page.
+    "product_page": "",
+    # Docs location in the repository; used in links for viewing the source files.
     "repo_folder": "/docs/",
-    # TODO: To enable or disable the Previous / Next buttons at the bottom of pages
-    # Valid options: none, prev, next, both
-    # "sequential_nav": "",
-    # TODO: To enable listing contributors on individual pages, set to True
-    "display_contributors": False,
-    # Required for feedback button
-    "github_issues": "enabled",
-    # Passes the top-level 'author' value to the theme
+    # Community links for the 'Resources' dropdown menu.
+    # Empty values hide individual links.
+    "discourse": "https://discourse.charmhub.io",
+    "mattermost": "",
+    "matrix": "https://matrix.to/#/#charmhub-mlops-kubeflow:ubuntu.com",
+    "github_url": "https://github.com/canonical/kserve-operators",
+    # Feedback and edit/view links require a valid `github_url`.
+    "feedback": True,
+    # Brand configuration for the leftmost entry in the banner.
+    "logo_title": "Charmed llm-d",
+    "logo_link_URL": os.environ.get("READTHEDOCS_CANONICAL_URL", "/"),
+    "logo_img_URL": "https://assets.ubuntu.com/v1/82818827-CoF_white.svg",
+    # License information to be rendered in the footer.
     "author": author,
-    # Documentation license information
     "license": {
         "name": "Apache-2.0",
-        "url": "https://www.apache.org/licenses/LICENSE-2.0",
+        "url": "https://github.com/canonical/kserve-operators/blob/main/LICENSE",
     },
 }
-
-html_theme_options = {
-    "source_edit_link": "https://github.com/canonical/kserve-operators",
-}
-
-# Project slug
-# TODO: If your documentation is hosted on https://documentation.ubuntu.com/,
-#       uncomment and set to the RTD slug.
-# slug = ''
 
 #######################
 # Sitemap configuration: https://sphinx-sitemap.readthedocs.io/
@@ -118,8 +105,7 @@ sitemap_excludes = [
 # Template and asset locations #
 ################################
 
-# html_static_path = ["_static"]
-# templates_path = ["_templates"]
+html_static_path = ["_static"]
 
 #############
 # Redirects #
@@ -147,10 +133,21 @@ rediraffe_dir_only = True
 # <first sentence of home page>".
 llms_txt_description = textwrap.dedent(
     """\
+<<<<<<< HEAD
     This is the documentation for Charmed KServe, a Juju charm that deploys KServe
     on Kubernetes to serve machine learning models, as part of Charmed Kubeflow.
+=======
+    This is the documentation for Charmed llm-d, Juju charms that deploy KServe and the
+    llm-d inference scheduler to serve and autoscale open-weight LLMs on Kubernetes.
+>>>>>>> ded30fe (docs: upgrade to Sphinx Stack 3.0 (#886))
     """
 )
+
+# Generate an 'llms-full.txt' file containing all of the documentation content
+llms_txt_full_build = True
+
+# Suppress warnings from upstream markdown builder
+llms_txt_suppress_unknown_node_warnings = True
 
 # The base URL for references built by sphinx-markdown-builder.
 if os.environ.get("READTHEDOCS"):
@@ -184,38 +181,30 @@ linkcheck_retries = 3
 # Configuration extras #
 ########################
 
-# Custom MyST syntax extensions; see
-# https://myst-parser.readthedocs.io/en/latest/syntax/optional.html
-# NOTE: By default, the following MyST extensions are enabled:
-#   - substitution
-#   - deflist
-#   - linkify
-# myst_enable_extensions = set()
-
 # Custom Sphinx extensions; see
 # https://www.sphinx-doc.org/en/master/usage/extensions/index.html
 extensions = [
-    "canonical_sphinx",
-    "notfound.extension",
+    "ulwazi",
+    "myst_parser",
     "sphinx_design",
     "sphinx_rerediraffe",
-    "sphinx_reredirects",
-    "sphinx_tabs.tabs",
     "sphinxcontrib.jquery",
     "sphinxext.opengraph",
     "sphinx_config_options",
-    "sphinx_contributor_listing",
-    "sphinx_filtered_toctree",
     "sphinx_llm.txt",
+    "sphinx_modern_pdf_style",
     "sphinx_related_links",
     "sphinx_roles",
     "sphinx_terminal",
-    "sphinx_ubuntu_images",
     "sphinx_youtube_links",
     "sphinxcontrib.cairosvgconverter",
-    "sphinx_last_updated_by_git",
     "sphinx.ext.intersphinx",
     "sphinx_sitemap",
+]
+
+# Project-specific extensions used by the documentation sources.
+extensions += [
+    "notfound.extension",
     "sphinxcontrib.mermaid",
 ]
 
@@ -224,43 +213,44 @@ exclude_patterns = [
     "doc-cheat-sheet*",
     ".venv*",
     "_dev",
-    "reuse",
 ]
 
 # Adds custom CSS files, located remotely or in 'html_static_path'.
-# html_css_files = [
-#     "https://assets.ubuntu.com/v1/d86746ef-cookie_banner.css",
-# ]
+html_css_files = [
+    "https://assets.ubuntu.com/v1/d86746ef-cookie_banner.css",
+    "font.css",
+]
 
 # Adds custom JavaScript files, located remotely or in 'html_static_path'.
-# html_js_files = [
-#     "https://assets.ubuntu.com/v1/287a5e8f-bundle.js",
-# ]
+html_js_files = [
+    "https://assets.ubuntu.com/v1/287a5e8f-bundle.js",
+]
 
-# Appends extra markup to the end of every document written in reST
-# Versions and shared links live in reuse/ so a release only updates one place.
+# Project-specific substitutions and links available in every reST document.
 rst_epilog = """
 .. include:: /reuse/substitutions.txt
 .. include:: /reuse/links.txt
 """
 
-# Feedback button at the top; enabled by default
-# TODO: Disable the button if your project is unsuitable for public feedback.
-# disable_feedback_button = True
+# Project slug
+# TODO: Set to your project slug. If your docs were hosted at
+# https://canonical.com/juju/docs/ops, you'd set this to "juju/docs/ops".
+slug = "charmed-llm-d"
+
+# Apply modern PDF styling and configuration
+set_modern_pdf_config = True
 
 # Your manpage URL
 # TODO: To enable manpage links, uncomment and replace {codename} with required
 #       release, preferably an LTS release (e.g. noble). Do *not* substitute
 #       {section} or {page}; these will be replaced by sphinx at build time
 #
-# NOTE: If set, adding ':manpage:' to an .rst file
-#       adds a link to the corresponding man section at the bottom of the page.
+# If set, the :manpage: role creates an inline link to the manual page.
 # manpages_url = 'https://manpages.ubuntu.com/manpages/{codename}/en/' + \
 #     'man{section}/{page}.{section}.html'
 
 # Specifies a reST snippet to be prepended to each .rst file
 # This defines a :center: role that centers table cell content.
-# This defines a :h2: role that styles content for use with PDF generation.
 rst_prolog = """
 .. role:: center
    :class: align-center
