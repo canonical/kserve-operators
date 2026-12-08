@@ -101,7 +101,7 @@ sitemap_excludes = [
 # Template and asset locations #
 ################################
 
-# html_static_path = ["_static"]
+html_static_path = ["_static"]
 
 #############
 # Redirects #
@@ -209,6 +209,7 @@ exclude_patterns = [
 # Adds custom CSS files, located remotely or in 'html_static_path'.
 html_css_files = [
     "https://assets.ubuntu.com/v1/d86746ef-cookie_banner.css",
+    "font.css",
 ]
 
 # Adds custom JavaScript files, located remotely or in 'html_static_path'.
