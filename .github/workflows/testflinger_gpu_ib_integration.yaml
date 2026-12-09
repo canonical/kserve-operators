@@ -47,7 +47,7 @@ on:
       k8s-channel:
         description: k8s snap channel
         required: false
-        default: 1.34-classic/stable
+        default: 1.36-classic/stable
         type: string
       gpu-operator-version:
         description: NVIDIA GPU Operator Helm chart version

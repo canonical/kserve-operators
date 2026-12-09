@@ -82,7 +82,7 @@ address for the load balancer, for example ``10.64.140.43/32``:
      k8s:
        enable: true
        bootstrap: true
-       channel: 1.33-classic/stable
+       channel: 1.36-classic/stable
        features:
          local-storage:
          load-balancer:
