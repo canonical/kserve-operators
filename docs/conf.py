@@ -19,12 +19,7 @@ import textwrap
 #######################
 
 # Project name
-<<<<<<< HEAD
 project = "Charmed KServe"
-=======
-# TODO: Update with the official name of your project (e.g., "LXD documentation")
-project = "Charmed llm-d"
->>>>>>> ded30fe (docs: upgrade to Sphinx Stack 3.0 (#886))
 
 # Author name; used in the default copyright statement in the page footer
 author = "Canonical Ltd."
@@ -55,8 +50,8 @@ html_theme = "ulwazi"
 
 # Dictionary of values to pass into every page's template.
 html_context = {
-    # Leave empty so the project-name link points to the documentation home page.
-    "product_page": "",
+    # Product page URL; can be different from the documentation URL.
+    "product_page": "charmhub.io/kserve-controller",
     # Docs location in the repository; used in links for viewing the source files.
     "repo_folder": "/docs/",
     # Community links for the 'Resources' dropdown menu.
@@ -68,7 +63,7 @@ html_context = {
     # Feedback and edit/view links require a valid `github_url`.
     "feedback": True,
     # Brand configuration for the leftmost entry in the banner.
-    "logo_title": "Charmed llm-d",
+    "logo_title": "Charmed KServe",
     "logo_link_URL": os.environ.get("READTHEDOCS_CANONICAL_URL", "/"),
     "logo_img_URL": "https://assets.ubuntu.com/v1/82818827-CoF_white.svg",
     # License information to be rendered in the footer.
@@ -133,13 +128,8 @@ rediraffe_dir_only = True
 # <first sentence of home page>".
 llms_txt_description = textwrap.dedent(
     """\
-<<<<<<< HEAD
     This is the documentation for Charmed KServe, a Juju charm that deploys KServe
     on Kubernetes to serve machine learning models, as part of Charmed Kubeflow.
-=======
-    This is the documentation for Charmed llm-d, Juju charms that deploy KServe and the
-    llm-d inference scheduler to serve and autoscale open-weight LLMs on Kubernetes.
->>>>>>> ded30fe (docs: upgrade to Sphinx Stack 3.0 (#886))
     """
 )
 
