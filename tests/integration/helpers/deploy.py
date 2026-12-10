@@ -17,6 +17,7 @@ from .charms_dependencies import (
     ENVOY_AI_CONTROLLER,
     ENVOY_CONTROLLER,
     ENVOY_INGRESS,
+    ISTIO,
     LWS_CONTROLLER,
     SELF_SIGNED_CERTIFICATES,
 )
@@ -26,11 +27,17 @@ logger = logging.getLogger(__name__)
 
 
 def deploy_serving_stack(juju: jubilant.Juju, charms_path: str) -> None:
-    """Deploy and relate the Envoy gateway + KServe serving charms, waiting for active."""
+    """Deploy and relate Istio, the Envoy gateway and the KServe charms, waiting for active."""
     controller_charm = resolve_charm_path(charms_path=charms_path, charm_name=CONTROLLER_APP_NAME)
     llmisvc_charm = resolve_charm_path(charms_path=charms_path, charm_name=LLMISVC_APP_NAME)
     controller_resources = resolve_charm_resources(charm_name=CONTROLLER_APP_NAME)
     llmisvc_resources = resolve_charm_resources(charm_name=LLMISVC_APP_NAME)
+
+    # envoy-controller-k8s only starts once the Gateway API CRDs are Established and
+    # re-checks just on update-status, so let istio-k8s install them before Envoy is deployed.
+    logger.info("Deploying istio-k8s to provide the Gateway API CRDs")
+    juju.deploy(ISTIO.charm, channel=ISTIO.channel, trust=ISTIO.trust, config=ISTIO.config)
+    juju.wait(lambda status: jubilant.all_active(status, ISTIO.charm))
 
     logger.info("Deploying Envoy gateway charm stack")
     for dep in (ENVOY_CONTROLLER, ENVOY_AI_CONTROLLER, ENVOY_INGRESS, SELF_SIGNED_CERTIFICATES):

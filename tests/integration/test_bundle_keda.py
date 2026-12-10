@@ -23,6 +23,7 @@ from .helpers.charms_dependencies import (
     ENVOY_AI_CONTROLLER,
     ENVOY_CONTROLLER,
     ENVOY_INGRESS,
+    ISTIO,
     KEDA_CONTROLLER,
     PROMETHEUS,
     S3_INTEGRATOR,
@@ -99,6 +100,7 @@ ENVOY_APPS = (
     ENVOY_INGRESS.charm,
     SELF_SIGNED_CERTIFICATES.charm,
 )
+ISTIO_APP = ISTIO.charm
 
 
 def _deploy_prometheus(juju: jubilant.Juju) -> None:
@@ -227,9 +229,15 @@ def test_remove_leaves_no_charm_resources(juju: jubilant.Juju):
         if app in juju.status().apps:
             juju.remove_application(app)
     juju.wait(
-        lambda status: CONTROLLER_APP not in status.apps and LWS_APP not in status.apps,
+        lambda status: not {CONTROLLER_APP, LWS_APP, *ENVOY_APPS} & set(status.apps),
         successes=1,
     )
+
+    # istio-k8s deletes the Gateway API CRDs on removal, so it goes once nothing uses them.
+    logger.info("Removing istio-k8s")
+    if ISTIO_APP in juju.status().apps:
+        juju.remove_application(ISTIO_APP)
+    juju.wait(lambda status: ISTIO_APP not in status.apps, successes=1)
 
     logger.info("Verifying charm-owned resources and KEDA CRDs are gone")
     assert_no_charm_resources_left(juju.model)
