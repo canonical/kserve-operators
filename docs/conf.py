@@ -50,8 +50,8 @@ html_theme = "ulwazi"
 
 # Dictionary of values to pass into every page's template.
 html_context = {
-    # Product page URL; can be different from the documentation URL.
-    "product_page": "charmhub.io/kserve-controller",
+    # Leave empty so the project-name link points to the documentation home page.
+    "product_page": "",
     # Docs location in the repository; used in links for viewing the source files.
     "repo_folder": "/docs/",
     # Community links for the 'Resources' dropdown menu.
