@@ -3,11 +3,14 @@
 #
 # Learn more about testing at: https://juju.is/docs/sdk/testing
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import ops.testing
 import pytest
+import yaml
 from charmed_service_mesh_helpers.interfaces import GatewayMetadata
+from jinja2 import Template
 from lightkube import ApiError
 from lightkube.models.apiextensions_v1 import (
     CustomResourceDefinitionCondition,
@@ -23,7 +26,12 @@ from ops.model import ActiveStatus, BlockedStatus, MaintenanceStatus, WaitingSta
 from ops.testing import Harness
 from serialized_data_interface import SerializedDataInterface
 
-from charm import KServeControllerCharm, ObjectStillExistsError, _is_crd_version_served
+from charm import (
+    CLUSTER_RUNTIMES_FILES,
+    KServeControllerCharm,
+    ObjectStillExistsError,
+    _is_crd_version_served,
+)
 from tests.test_data.manifests import MANIFESTS_TEST_DATA
 
 # enable simulation of container networking
@@ -1136,3 +1144,21 @@ def test_deployment_modes_values(
     harness.update_config({"deployment-mode": deployment_mode})
 
     assert harness.charm.model.unit.status == expected_status
+
+
+@pytest.mark.parametrize("runtime", ["kserve-lgbserver", "kserve-predictiveserver"])
+def test_lightgbm_runtimes_limit_openmp_threads(runtime):
+    """The LightGBM runtimes run OpenMP on one thread, as they do LightGBM (`--nthread=1`).
+
+    lgbserver passes `nthread` only to the `Booster` constructor, which ignores it when it
+    loads a model file, so LightGBM's OpenMP uses one thread per CPU the container sees.
+    Under the 1-CPU limit, its idle threads starve the thread serving HTTP (#869).
+    """
+    manifests = Template(Path(CLUSTER_RUNTIMES_FILES[0]).read_text()).render()
+    serving_runtime = next(
+        doc for doc in yaml.safe_load_all(manifests) if doc and doc["metadata"]["name"] == runtime
+    )
+    (container,) = serving_runtime["spec"]["containers"]
+
+    assert "--nthread=1" in container["args"]
+    assert {"name": "OMP_NUM_THREADS", "value": "1"} in container.get("env", [])
