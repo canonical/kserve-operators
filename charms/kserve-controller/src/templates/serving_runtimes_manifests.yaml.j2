@@ -234,6 +234,12 @@ spec:
     - --model_dir=/mnt/models
     - --http_port=8080
     - --nthread=1
+    # Not in upstream: lgbserver's --nthread doesn't reach LightGBM's predict(), so OpenMP
+    # would use one thread per CPU the node has, and under the 1-CPU limit its idle threads
+    # starve the HTTP server. See https://github.com/canonical/kserve-operators/issues/869
+    env:
+    - name: OMP_NUM_THREADS
+      value: "1"
     image: {{ serving_runtimes__lgbserver }}
     name: kserve-container
     resources:
@@ -434,6 +440,12 @@ spec:
     - --http_port=8080
     - --framework={{ '{{.Annotations.modelFormat}}' }}
     - --nthread=1
+    # Not in upstream: lgbserver's --nthread doesn't reach LightGBM's predict(), so OpenMP
+    # would use one thread per CPU the node has, and under the 1-CPU limit its idle threads
+    # starve the HTTP server. See https://github.com/canonical/kserve-operators/issues/869
+    env:
+    - name: OMP_NUM_THREADS
+      value: "1"
     image: {{ serving_runtimes__predictiveserver }}
     name: kserve-container
     resources:
