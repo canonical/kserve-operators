@@ -1,3 +1,21 @@
+# Contributing to the KServe operators
+
+Thank you for wanting to improve these charms or their documentation. Contributions of every size are welcome, from a typo to a new feature.
+
+To change the documentation, see "Contribute to the documentation" on the [Contribute page](https://canonical-charmed-llm-d.readthedocs-hosted.com/latest/contribute/) for how to preview it and which checks to run.
+
+<!-- Include start contributing -->
+
+## Before you open a pull request
+
+- Larger changes start with an issue. For a new feature, a change to how the charms relate to each other, or a restructuring of the documentation, [open an issue](https://github.com/canonical/kserve-operators/issues) first, so the approach can be agreed before you write it. Small fixes don't need one.
+- Keep to one change per pull request. Pull requests are merged with "Squash and merge", so each one becomes a single commit. Unrelated changes go in separate pull requests.
+- Give the pull request a title in the form the history uses, such as `docs: fix the load balancer example` or `fix(llm-integrator): wait for every worker`.
+- Include the tests and the documentation the change needs, or link the issue that tracks them.
+- Say what was wrong or missing, what you changed and why, and how you checked it. List the checks you ran and the ones you couldn't run.
+- You answer for what you submit, whether you wrote it by hand or with AI or other tools. Read it, run it, and be ready to explain it in review.
+- Sign the [Canonical contributor licence agreement](https://canonical.com/legal/contributors). A check on the pull request confirms it.
+
 ## How to Manage Python Dependencies and Environments
 
 
@@ -5,7 +23,7 @@
 
 `tox` is the only tool required locally, as `tox` internally installs and uses `poetry`, be it to manage Python dependencies or to run `tox` environments. To install it: `pipx install tox`.
 
-Optionally, `poerty` can be additionally installed independently just for the sake of running Python commands locally outside of `tox` during debugging/development. To install it: `pipx install poetry`.
+Optionally, `poetry` can be additionally installed independently just for the sake of running Python commands locally outside of `tox` during debugging/development. To install it: `pipx install poetry`.
 
 
 ### Updating Dependencies
@@ -18,7 +36,7 @@ To add/update/remove any dependencies and/or to upgrade Python, simply:
 
 2. run `tox -e update-requirements` to update the lock file
 
-    by this point, `poerty`, through `tox`, will let you know if there are any dependency conflicts to solve.
+    by this point, `poetry`, through `tox`, will let you know if there are any dependency conflicts to solve.
 
 3. optionally, if you also want to update your local environment for running Python commands/scripts yourself and not through tox, see [Running Python Environments](#running-python-environments) below
 
@@ -107,3 +125,5 @@ To run Python commands locally for debugging/development from any environments b
 1. ensure you have `poetry` installed
 2. install any required dependency groups: `poetry install --only <your-group-a>,<your-group-b>` (or all groups, if you prefer: `poetry install --all-groups`)
 3. run Python commands via poetry: `poetry run python3 <your-command>`
+
+<!-- Include end contributing -->
